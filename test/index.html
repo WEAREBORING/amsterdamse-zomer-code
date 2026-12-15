@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>site.js test</title>
+<link rel="stylesheet" href="../site.css">
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem; }
+  .card { display: inline-block; padding: 1rem; border: 1px solid #ccc; }
+  #result { margin-top: 2rem; font-weight: bold; }
+  .panel, .menu { display: none; }
+</style>
+</head>
+<body>
+<p>Copyright <span data-d-year>2000</span></p>
+
+<div data-d-form-name="testformulier | Test" data-d-form-redirect="/bedankt">
+  <form data-name="Oude naam"><input name="naam"></form>
+</div>
+<div data-d-form-name="extern" data-d-form-redirect="//evil.example/x">
+  <form data-name="Oude naam"><input name="naam"></form>
+</div>
+
+<a class="card" href="#" data-d-hover>Hover mij <span data-d-hover-x="0.5rem">&rarr;</span></a>
+
+<nav data-d-nav>
+  <div data-d-dropdown>
+    <button data-d-dropdown-toggle aria-expanded="false">Diensten</button>
+    <div class="panel" data-d-dropdown-panel><a href="#">Link</a></div>
+  </div>
+  <button data-d-nav-toggle aria-expanded="false">Menu</button>
+  <div class="menu" data-d-nav-menu><a href="#">Link</a><a id="prereg-menu" href="#pre-registratie">Pre-registreer</a></div>
+</nav>
+
+<a id="prereg-open" href="#pre-registratie">Pre-registreer</a>
+<dialog data-d-preregistratie aria-labelledby="prereg-titel">
+  <button type="button" data-d-preregistratie-sluit aria-label="Sluiten">x</button>
+  <h2 id="prereg-titel">Wees er als eerste bij</h2>
+  <form action="https://x.sibforms.com/serve/prereg" method="post" data-form-name="prereg">
+    <input type="email" name="EMAIL" id="pre-registratie-email" required><input type="submit" value="Pre-registreer je hier!">
+  </form>
+</dialog>
+
+<div class="w-form">
+  <form id="brevo" action="https://x.sibforms.com/serve/test" method="post" data-form-name="nieuwsbrief">
+    <input type="email" name="EMAIL" value=" test@example.com " required><input type="submit" value="Aanmelden">
+  </form>
+  <div class="w-form-fail" style="display:none">Mislukt</div>
+</div>
+
+<p id="result">Bezig...</p>
+
+<script src="../site.js"></script>
+<script>
+  // Lokale controle van de modules: open dit bestand in een browser (de hover controleer je met de muis)
+  var forms = document.querySelectorAll('form');
+  var checks = {
+    jaartal: document.querySelector('[data-d-year]').textContent === String(new Date().getFullYear()),
+    formuliernaam: forms[0].getAttribute('data-name') === 'testformulier | Test',
+    redirect: forms[0].getAttribute('data-redirect') === '/bedankt',
+    'externe redirect geweigerd': !forms[1].hasAttribute('data-redirect')
+  };
+  var dropToggle = document.querySelector('[data-d-dropdown-toggle]');
+  var dropPanel = document.querySelector('[data-d-dropdown-panel]');
+  var navToggle = document.querySelector('[data-d-nav-toggle]');
+  var navMenu = document.querySelector('[data-d-nav-menu]');
+  dropToggle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+  checks['dropdown opent'] = dropPanel.style.display === 'flex' && dropToggle.getAttribute('aria-expanded') === 'true';
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  checks['Escape sluit de dropdown'] = dropPanel.style.display === '';
+  navToggle.click();
+  checks['mobiel menu opent'] = navMenu.style.display === 'flex';
+  document.body.click();
+  checks['klik buiten de nav sluit het menu'] = navMenu.style.display === '';
+  // Pre-registratie (zonder GSAP: die laadt pas later, dus alles gaat direct)
+  var prereg = document.querySelector('[data-d-preregistratie]');
+  document.getElementById('prereg-open').click();
+  checks['popup: link opent'] = prereg.open && location.hash === '';
+  checks['popup: focus op het e-mailveld'] = document.activeElement.id === 'pre-registratie-email';
+  prereg.dispatchEvent(new Event('cancel', { cancelable: true }));
+  checks['popup: Escape sluit'] = !prereg.open;
+  navToggle.click();
+  document.getElementById('prereg-menu').click();
+  checks['popup: vanuit het menu eerst menu dicht'] = navMenu.style.display === '' && prereg.open;
+  prereg.querySelector('[data-d-preregistratie-sluit]').click();
+  checks['popup: sluitknop'] = !prereg.open;
+  // Brevo: fetch nagebootst (mislukt antwoord), dus geen echte verzending en geen navigatie
+  var verzoek;
+  window.fetch = function (url, opt) { verzoek = { url: url, body: opt.body }; return Promise.resolve({ json: function () { return { success: false }; } }); };
+  document.getElementById('brevo').requestSubmit();
+  var ev = (window.dataLayer || []).filter(function (d) { return d.event === 'brevo_form_submit'; })[0];
+  checks['brevo: dataLayer-event'] = !!ev && ev.form_id === 'nieuwsbrief' && ev.user_email === 'test@example.com';
+  checks['brevo: isAjax en vaste velden'] = !!verzoek && /\?isAjax=1$/.test(verzoek.url) && verzoek.body.get('html_type') === 'simple' && verzoek.body.get('email_address_check') === '';
+  setTimeout(function () {
+    checks['brevo: mislukt toont .w-form-fail'] = document.querySelector('.w-form-fail').style.display === 'block';
+    var failed = Object.keys(checks).filter(function (k) { return !checks[k]; });
+    document.getElementById('result').textContent = failed.length ? 'MISLUKT: ' + failed.join(', ') : 'Alle ' + Object.keys(checks).length + ' controles groen';
+  }, 50);
+</script>
+</body>
+</html>
