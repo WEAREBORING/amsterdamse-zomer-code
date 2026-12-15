@@ -6,6 +6,7 @@ De eigen CSS en JavaScript van de Webflow-site van De Amsterdamse Zomer. Webflow
 |---|---|---|
 | `site.css` | vloeiende root-fontgrootte, rich text, focus, en verder alleen wat Webflow niet zelf kan | site-head, als `<link>` |
 | `site.js` | attribuutmodules (`data-d-*`) | site-footer, als `<script>` |
+| `media/` | de achtergrondvideo van de hero (mp4, zonder geluid) | prop Video URL van `Section - Home Hero` |
 | `test/index.html` | lokale testpagina voor alle modules | niet |
 
 De repository is publiek: zet er nooit sleutels, tokens of interne documentatie in.
