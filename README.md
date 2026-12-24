@@ -26,6 +26,10 @@ Site settings > Custom code. Staat er andere code in dezelfde blokken (bijvoorbe
 - Het script zonder `defer` of `async`: `data-d-form` moet draaien vóór webflow.js het formulier start.
 - `.min.` maakt jsDelivr zelf.
 
+## Paginaovergangen
+
+Modules die bij de inhoud van een pagina horen, starten met `SiteD.start(container)` en ruimen zichzelf op met `SiteD.stop()`. Een overgang (Barba) roept eerst `stop` aan, wisselt de container en roept daarna `start` aan met de nieuwe container.
+
 ## Een wijziging uitbrengen
 
 1. Pas `site.js` of `site.css` aan en hoog het versienummer in de eerste commentaarregel op.

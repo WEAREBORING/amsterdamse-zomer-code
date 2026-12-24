@@ -49,6 +49,14 @@
   <div class="w-form-fail" style="display:none">Mislukt</div>
 </div>
 
+<div data-d-slider>
+  <div role="list" style="display:flex;overflow-x:auto;width:300px"><b style="flex:0 0 200px">1</b><b style="flex:0 0 200px">2</b><b style="flex:0 0 200px">3</b></div>
+  <div data-d-slider-controls><button data-d-slider-prev>&larr;</button><span data-d-slider-dots></span><button data-d-slider-next>&rarr;</button></div>
+</div>
+<div data-d-quotes><button data-d-slider-prev>&larr;</button><div class="quotes_list"><q>een</q><q>twee</q></div><button data-d-slider-next>&rarr;</button></div>
+<div data-d-marquee="links" style="overflow:hidden;width:600px"><div style="display:flex;width:max-content"><i style="width:100px">a</i><i style="width:100px">b</i><i style="width:100px">c</i></div></div>
+<div data-d-reveal><h2 id="kop">Een kop</h2></div>
+
 <p id="result">Bezig...</p>
 
 <script src="../site.js"></script>
@@ -92,6 +100,16 @@
   var ev = (window.dataLayer || []).filter(function (d) { return d.event === 'brevo_form_submit'; })[0];
   checks['brevo: dataLayer-event'] = !!ev && ev.form_id === 'nieuwsbrief' && ev.user_email === 'test@example.com';
   checks['brevo: isAjax en vaste velden'] = !!verzoek && /\?isAjax=1$/.test(verzoek.url) && verzoek.body.get('html_type') === 'simple' && verzoek.body.get('email_address_check') === '';
+  var quotes = document.querySelectorAll('.quotes_list > q');
+  document.querySelector('[data-d-quotes] [data-d-slider-next]').click();
+  checks['quotes: pijl wisselt'] = quotes[1].style.visibility === 'visible' && quotes[0].style.visibility === 'hidden';
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, row = document.querySelector('[data-d-marquee]');
+  checks['slider: stippen en knoppen'] = document.querySelectorAll('.slider_dot').length > 1 && document.querySelector('[data-d-slider-prev]').disabled;
+  checks['galerij: vult de rij, of staat stil'] = still ? row.children.length === 1 : row.children.length >= 2 && row.firstElementChild.children.length === 6;
+  checks['kop: verborgen tot de animatie, of meteen zichtbaar'] = document.getElementById('kop').style.opacity === (still ? '' : '0');
+  SiteD.stop();
+  checks['stop ruimt op'] = row.children.length === 1 && row.firstElementChild.children.length === 3 && document.getElementById('kop').style.opacity === '';
+  SiteD.start(document);
   setTimeout(function () {
     checks['brevo: mislukt toont .w-form-fail'] = document.querySelector('.w-form-fail').style.display === 'block';
     var failed = Object.keys(checks).filter(function (k) { return !checks[k]; });
