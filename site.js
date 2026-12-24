@@ -1,4 +1,4 @@
-/* De Amsterdamse Zomer site.js v0.3: attribuutmodules. Bron: site.js in WEAREBORING/amsterdamse-zomer-code. Elke module start alleen als zijn data-d-attribuut op de pagina staat.
+/* De Amsterdamse Zomer site.js v0.4: attribuutmodules. Bron: site.js in WEAREBORING/amsterdamse-zomer-code. Elke module start alleen als zijn data-d-attribuut op de pagina staat.
    Alles wat in de pagina zelf staat, start via SiteD.start(container) en stopt via SiteD.stop(). Een paginaovergang (Barba) roept die twee aan;
    nav, Lenis, formulierverzending en de popup staan daarbuiten en draaien één keer. */
 (function () {
@@ -382,17 +382,20 @@
     var list = el.querySelector('[role="list"]'), controls = el.querySelector('[data-d-slider-controls]');
     if (!list || list.children.length < 2) return;
     var prev = el.querySelector('[data-d-slider-prev]'), next = el.querySelector('[data-d-slider-next]'), dots = el.querySelector('[data-d-slider-dots]');
-    var gsap = null, tween = null, pages = [], drag = null, moved = false, width = 0;
+    var gsap = null, tween = null, pages = [], drag = null, moved = false, width = 0, goal = 0;
     withGsap(function (g) { gsap = g; });
     function max() { return list.scrollWidth - list.clientWidth; }
     function centers() {
       var base = list.getBoundingClientRect().left - list.scrollLeft, half = list.clientWidth / 2;
-      return [].map.call(list.children, function (c) { var r = c.getBoundingClientRect(); return clamp(r.left - base + r.width / 2 - half, 0, max()); });
+      return [].map.call(list.children, function (c) { var r = c.getBoundingClientRect(); return clamp(r.left - base + r.width / 2 - half, 0, max()); })
+        // Kaarten aan de rand hebben dezelfde stand; dubbele eruit, anders doet een klik op de pijl niets
+        .filter(function (x, i, all) { return !i || x - all[i - 1] > 2; });
     }
+    function startAt() { var c = list.children[2].getBoundingClientRect(), l = list.getBoundingClientRect(); return c.left - l.left + list.scrollLeft + c.width / 2 - list.clientWidth / 2; }
     function nearest(arr, x) { return arr.reduce(function (b, v, i) { return Math.abs(v - x) < Math.abs(arr[b] - x) ? i : b; }, 0); }
     function go(x) {
       if (tween) tween.kill();
-      x = clamp(x, 0, max());
+      x = goal = clamp(x, 0, max());
       if (!gsap || reduce.matches) { list.scrollLeft = x; return; }
       // Tijdens de tween staat vastklikken uit, anders trekt de browser aan de rij
       list.style.scrollSnapType = 'none';
@@ -409,7 +412,7 @@
       var first = !width; width = list.clientWidth;
       var stops = centers(), card = list.children[0].getBoundingClientRect().width || 1;
       var count = max() > 2 ? clamp(Math.ceil(max() / (card * Math.max(1, Math.floor(width / card)))) + 1, 2, 6) : 1;
-      if (first && width / card >= 3) { list.style.scrollSnapType = 'none'; list.scrollLeft = stops[2]; list.style.scrollSnapType = ''; }
+      if (first && width / card >= 3 && list.children.length > 2) { list.style.scrollSnapType = 'none'; list.scrollLeft = startAt(); list.style.scrollSnapType = ''; }
       var start = first ? list.scrollLeft : pages[0] || 0;
       pages = [];
       for (var i = 0; i < count; i++) { var p = stops[nearest(stops, start + (max() - start) * i / Math.max(1, count - 1))]; if (pages.indexOf(p) < 0) pages.push(p); }
@@ -426,8 +429,9 @@
       mark();
     }
     function step(dir) {
-      var stops = centers(), card = list.children[0].getBoundingClientRect().width || 1, n = Math.max(1, Math.floor(list.clientWidth / card));
-      go(stops[clamp(nearest(stops, list.scrollLeft) + dir * n, 0, stops.length - 1)]);
+      var stops = centers();
+      // Bij snel klikken telt de kaart waar hij naartoe onderweg is
+      go(stops[clamp(nearest(stops, tween && tween.isActive() ? goal : list.scrollLeft) + dir, 0, stops.length - 1)]);
     }
     function back() { step(-1); }
     function forth() { step(1); }
@@ -447,11 +451,13 @@
     }
     function up(e) {
       if (!drag) return;
-      var v = e.timeStamp - drag.t > 80 ? 0 : drag.v; drag = null;
+      var v = e.timeStamp - drag.t > 80 ? 0 : drag.v, from = drag.from; drag = null;
       if (!moved) return;
       list.classList.remove('is-dragging');
-      // Doorglijden met de snelheid van de worp, en op een kaart eindigen
-      var stops = centers(); go(stops[nearest(stops, list.scrollLeft - v * 280)]);
+      // Op de dichtstbijzijnde kaart eindigen; een korte veeg gaat precies één kaart verder
+      var stops = centers(), at = nearest(stops, list.scrollLeft);
+      if (at === nearest(stops, from) && Math.abs(v) > 0.2) at = clamp(at - Math.sign(v), 0, stops.length - 1);
+      go(stops[at]);
     }
     // Na slepen geen klik op een kaart, en het beeld zelf versleep je niet
     function click(e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }
