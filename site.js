@@ -386,10 +386,10 @@
     withGsap(function (g) { gsap = g; });
     function max() { return list.scrollWidth - list.clientWidth; }
     function centers() {
-      var base = list.getBoundingClientRect().left - list.scrollLeft, half = list.clientWidth / 2;
+      var base = list.getBoundingClientRect().left - list.scrollLeft, half = list.clientWidth / 2, halfCard = list.children[0].getBoundingClientRect().width / 2;
       return [].map.call(list.children, function (c) { var r = c.getBoundingClientRect(); return clamp(r.left - base + r.width / 2 - half, 0, max()); })
-        // Kaarten aan de rand hebben dezelfde stand; dubbele eruit, anders doet een klik op de pijl niets
-        .filter(function (x, i, all) { return !i || x - all[i - 1] > 2; });
+        // Standen vlak bij een rand vallen weg, anders lijkt een klik op de pijl niets te doen
+        .filter(function (x, i, all) { return !i || (x > all[i - 1] && x > halfCard && (x === max() || max() - x > halfCard)); });
     }
     function startAt() { var c = list.children[2].getBoundingClientRect(), l = list.getBoundingClientRect(); return c.left - l.left + list.scrollLeft + c.width / 2 - list.clientWidth / 2; }
     function nearest(arr, x) { return arr.reduce(function (b, v, i) { return Math.abs(v - x) < Math.abs(arr[b] - x) ? i : b; }, 0); }
