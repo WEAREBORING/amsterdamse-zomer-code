@@ -1,4 +1,4 @@
-/* De Amsterdamse Zomer site.js v0.3: attribuutmodules. Bron: site.js in WEAREBORING/de-amsterdamse-zomer. Elke module start alleen als zijn data-d-attribuut op de pagina staat.
+/* De Amsterdamse Zomer site.js v0.3: attribuutmodules. Bron: site.js in WEAREBORING/amsterdamse-zomer-code. Elke module start alleen als zijn data-d-attribuut op de pagina staat.
    Alles wat in de pagina zelf staat, start via SiteD.start(container) en stopt via SiteD.stop(). Een paginaovergang (Barba) roept die twee aan;
    nav, Lenis, formulierverzending en de popup staan daarbuiten en draaien één keer. */
 (function () {
